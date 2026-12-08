@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Пошук речі</title>
+</head>
+<body>
+  <h1>Inventory Search</h1>
+  <form action="/search" method="post">
+    <label for="id">ID:</label>
+    <input type="text" id="id" name="id" required><br><br>
+
+    <input type="checkbox" id="includePhoto" name="includePhoto">
+    <label for="includePhoto">Include photo link in result</label><br><br>
+
+    <button type="submit">Search</button>
+  </form>
+</body>
+</html>
