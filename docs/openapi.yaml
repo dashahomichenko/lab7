@@ -1,0 +1,354 @@
+openapi: 3.0.3
+info:
+  title: Inventory Service API
+  version: 1.0.0
+  description: "Веб-сервіс інвентаризації речей на Express.js 5 та PostgreSQL"
+servers:
+  - url: http://localhost:3000
+    description: Локальний Docker-сервер
+
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Ноутбук Lenovo"
+        description:
+          type: string
+          example: "Кафедральний ноутбук, ауд. 204"
+        photo_url:
+          type: string
+          nullable: true
+          example: "http://localhost:3000/inventory/1/photo"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ItemWithoutPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Ноутбук Lenovo"
+        description:
+          type: string
+          example: "Кафедральний ноутбук, ауд. 204"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    UpdateItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Ноутбук Lenovo ThinkPad"
+        description:
+          type: string
+          example: "Оновлений опис"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+              example: "Опис помилки"
+
+  responses:
+    BadRequest:
+      description: Некоректні вхідні дані
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Ресурс не знайдено
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    MethodNotAllowed:
+      description: Метод не підтримується для цього шляху
+      headers:
+        Allow:
+          schema:
+            type: string
+          description: Перелік дозволених HTTP-методів
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: Внутрішня помилка сервера
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+paths:
+  /RegisterForm.html:
+    get:
+      summary: Отримати HTML-форму реєстрації
+      tags: [Forms]
+      responses:
+        "200":
+          description: HTML-сторінка форми реєстрації
+          content:
+            text/html:
+              schema:
+                type: string
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
+  /SearchForm.html:
+    get:
+      summary: Отримати HTML-форму пошуку
+      tags: [Forms]
+      responses:
+        "200":
+          description: HTML-сторінка форми пошуку
+          content:
+            text/html:
+              schema:
+                type: string
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
+  /register:
+    post:
+      summary: Зареєструвати нову річ
+      tags: [Inventory]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [inventory_name]
+              properties:
+                inventory_name:
+                  type: string
+                description:
+                  type: string
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Річ успішно створено
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Шлях до створеного ресурсу
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /inventory:
+    get:
+      summary: Отримати перелік усіх речей
+      tags: [Inventory]
+      responses:
+        "200":
+          description: Масив усіх зареєстрованих речей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /inventory/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: Отримати інформацію про одну річ
+      tags: [Inventory]
+      responses:
+        "200":
+          description: Дані речі з посиланням на фото
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      summary: Змінити назву та/або опис речі
+      tags: [Inventory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemRequest"
+      responses:
+        "200":
+          description: Оновлені дані речі
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      summary: Видалити річ і її фото
+      tags: [Inventory]
+      responses:
+        "204":
+          description: Річ успішно видалено
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /inventory/{id}/photo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: Отримати зображення речі
+      tags: [Photo]
+      responses:
+        "200":
+          description: Файл зображення для показу в браузері
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      summary: Замінити або додати фото речі
+      tags: [Photo]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Фото оновлено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /search:
+    post:
+      summary: Пошук речі за ідентифікатором із форми
+      tags: [Forms]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                includePhoto:
+                  type: string
+                  enum: ["on"]
+      responses:
+        "200":
+          description: Знайдена річ (з photo_url або без нього)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Item"
+                  - $ref: "#/components/schemas/ItemWithoutPhoto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
