@@ -1,0 +1,7 @@
+node_modules
+.env
+.git
+uploads
+cache
+README.md
+collection.json
