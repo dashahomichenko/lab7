@@ -1,0 +1,313 @@
+{
+  "info": {
+    "name": "Lab 7 - Inventory Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "itemId",
+      "value": "1"
+    },
+    {
+      "key": "noPhotoItemId",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. GET /RegisterForm.html (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/RegisterForm.html"
+      }
+    },
+    {
+      "name": "02. GET /SearchForm.html (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/SearchForm.html"
+      }
+    },
+    {
+      "name": "03. POST /register - з фото (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('itemId', data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/register",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "inventory_name", "value": "Монітор Dell", "type": "text" },
+            { "key": "description", "value": "27 дюймів, лаб. 105", "type": "text" },
+            { "key": "photo", "type": "file", "src": "" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "04. POST /register - без фото (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('noPhotoItemId', data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/register",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "inventory_name", "value": "Стіл офісний", "type": "text" },
+            { "key": "description", "value": "Без фото", "type": "text" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "05. POST /register - без назви (400)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/register",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "description", "value": "Немає назви", "type": "text" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "06. POST /register - не зображення (400)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/register",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "inventory_name", "value": "Тест файлу", "type": "text" },
+            { "key": "photo", "type": "file", "src": "" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "07. GET /inventory - всі речі (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory"
+      }
+    },
+    {
+      "name": "08. GET /inventory/:id - одна річ (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory/{{itemId}}"
+      }
+    },
+    {
+      "name": "09. GET /inventory/:id - некоректний ID (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory/abc"
+      }
+    },
+    {
+      "name": "10. GET /inventory/:id - не знайдено (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory/99999"
+      }
+    },
+    {
+      "name": "11. PATCH /inventory/:id - оновити дані (200)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/inventory/{{itemId}}",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Монітор Dell UltraSharp\",\n  \"description\": \"Оновлено через PATCH\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12. PATCH /inventory/:id - порожня назва (400)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/inventory/{{itemId}}",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\"\n}"
+        }
+      }
+    },
+    {
+      "name": "13. PATCH /inventory/:id - не знайдено (404)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/inventory/99999",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Не існує\"\n}"
+        }
+      }
+    },
+    {
+      "name": "14. GET /inventory/:id/photo - отримати фото (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory/{{itemId}}/photo"
+      }
+    },
+    {
+      "name": "15. GET /inventory/:id/photo - фото відсутнє (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory/{{noPhotoItemId}}/photo"
+      }
+    },
+    {
+      "name": "16. PUT /inventory/:id/photo - замінити фото (200)",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/inventory/{{itemId}}/photo",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "photo", "type": "file", "src": "" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "17. PUT /inventory/:id/photo - без файлу (400)",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/inventory/{{itemId}}/photo",
+        "body": {
+          "mode": "formdata",
+          "formdata": []
+        }
+      }
+    },
+    {
+      "name": "18. PUT /inventory/:id/photo - річ не існує (404)",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/inventory/99999/photo",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "photo", "type": "file", "src": "" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "19. POST /search - з фото (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/search",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "id", "value": "{{itemId}}" },
+            { "key": "includePhoto", "value": "on" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "20. POST /search - без фото (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/search",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "id", "value": "{{itemId}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "21. POST /search - некоректний ID (400)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/search",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "id", "value": "abc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "22. POST /search - не знайдено (404)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/search",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "id", "value": "99999" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "23. DELETE /inventory - непідтримуваний метод (405)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/inventory"
+      }
+    },
+    {
+      "name": "24. DELETE /inventory/:id - видалити річ (204)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/inventory/{{noPhotoItemId}}"
+      }
+    },
+    {
+      "name": "25. DELETE /inventory/:id - повторне видалення (404)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/inventory/{{noPhotoItemId}}"
+      }
+    }
+  ]
+}
