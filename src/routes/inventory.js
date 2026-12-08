@@ -1,6 +1,9 @@
 import { Router } from 'express';
-import { pool } from '../../db.js';
-import { parseId, formatItem, sendError, methodNotAllowed } from '../../errors.js';
+import path from 'node:path';
+import { config } from '../config.js';
+import { pool } from '../db.js';
+import { safeUnlink } from '../upload.js';
+import { parseId, formatItem, sendError, methodNotAllowed } from '../errors.js';
 
 const router = Router();
 
@@ -79,6 +82,27 @@ router.patch('/inventory/:id', async (req, res) => {
   return res.status(200).json(formatItem(rows[0], req, true));
 });
 
-router.all('/inventory/:id', methodNotAllowed(['GET', 'PATCH']));
+router.delete('/inventory/:id', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) {
+    return sendError(res, 400, 'INVALID_ID', 'Ідентифікатор має бути цілим додатним числом');
+  }
+
+  const { rows } = await pool.query(
+    'DELETE FROM items WHERE id = $1 RETURNING photo_filename',
+    [id]
+  );
+  if (rows.length === 0) {
+    return sendError(res, 404, 'ITEM_NOT_FOUND', `Річ з id=${id} не знайдено`);
+  }
+
+  if (rows[0].photo_filename) {
+    await safeUnlink(path.resolve(config.cacheDir, rows[0].photo_filename));
+  }
+
+  return res.status(204).send();
+});
+
+router.all('/inventory/:id', methodNotAllowed(['GET', 'PATCH', 'DELETE']));
 
 export default router;
